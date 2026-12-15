@@ -1,0 +1,26 @@
+name: Validate Windows x64 distribution
+on:
+  push:
+    branches: [windows-validation]
+    paths: [windows-validation.json]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Fetch release candidate
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download v0.11.1-build36-windows --repo '${{ github.repository }}' --pattern 'Video-Workbench-v0.11.1-build36-win-x64.zip'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download Windows candidate' }
+          Expand-Archive Video-Workbench-v0.11.1-build36-win-x64.zip -DestinationPath candidate
+      - name: Verify runtime, preview, subtitle burn-in and help
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & './candidate/Video Workbench/verify-windows.ps1'
