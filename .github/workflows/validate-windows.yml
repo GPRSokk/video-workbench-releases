@@ -2,7 +2,7 @@ name: Validate Windows x64 distribution
 on:
   push:
     branches: [windows-validation]
-    paths: [windows-validation.json]
+    paths: [windows-validation.json, .github/workflows/validate-windows.yml]
 permissions:
   contents: read
 jobs:
@@ -16,8 +16,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          gh release download v0.11.1-build36-windows --repo '${{ github.repository }}' --pattern 'Video-Workbench-v0.11.1-build36-win-x64.zip'
+          gh api -H 'Accept: application/octet-stream' 'repos/GPRSokk/video-workbench-releases/releases/assets/882780961' > Video-Workbench-v0.11.1-build36-win-x64.zip
           if ($LASTEXITCODE -ne 0) { throw 'Could not download Windows candidate' }
+          $digest = (Get-FileHash Video-Workbench-v0.11.1-build36-win-x64.zip -Algorithm SHA256).Hash.ToLower()
+          if ($digest -ne '244cfaf63488209b4ce8f0a728bd8568ab7199ea6397adcf3385e13dcc42403d') { throw 'Invalid candidate checksum' }
           Expand-Archive Video-Workbench-v0.11.1-build36-win-x64.zip -DestinationPath candidate
       - name: Verify runtime, preview, subtitle burn-in and help
         shell: pwsh
